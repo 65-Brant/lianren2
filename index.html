@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Project Fate | 宿命恋人潜意识画像</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Noto Serif SC', serif;
+            background-color: #0f172a; /* 深蓝黑背景 */
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+        
+        /* 隐藏滚动条但允许滚动 */
+        ::-webkit-scrollbar {
+            width: 0px;
+            background: transparent;
+        }
+
+        /* 动画效果 */
+        .fade-in { animation: fadeIn 0.8s ease-in forwards; }
+        .fade-out { animation: fadeOut 0.5s ease-out forwards; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+
+        /* 玻璃拟态效果 */
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* 结果页模糊遮罩 */
+        .blur-lock {
+            filter: blur(8px);
+            user-select: none;
+            pointer-events: none;
+        }
+        
+        /* 选项点击反馈 */
+        .option-card:active {
+            transform: scale(0.98);
+            border-color: #a78bfa;
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex justify-center bg-slate-900">
+
+    <div id="app" class="w-full max-w-md h-full min-h-screen bg-slate-900 relative shadow-2xl overflow-hidden">
+        
+        <div class="absolute inset-0 z-0 opacity-30 pointer-events-none">
+            <div class="absolute top-0 left-0 w-64 h-64 bg-purple-900 rounded-full mix-blend-multiply filter blur-3xl animate-blob"></div>
+            <div class="absolute top-0 right-0 w-64 h-64 bg-indigo-900 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-2000"></div>
+            <div class="absolute -bottom-8 left-20 w-64 h-64 bg-blue-900 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-4000"></div>
+        </div>
+
+        <section id="landing-page" class="relative z-10 h-screen flex flex-col justify-between p-8 fade-in">
+            <div class="mt-12 text-center">
+                <p class="text-purple-300 text-sm tracking-[0.2em] mb-4">PROJECT FATE v3.0</p>
+                <h1 class="text-4xl font-bold leading-tight mb-2 text-transparent bg-clip-text bg-gradient-to-r from-purple-200 to-indigo-200">
+                    宿命恋人<br>潜意识画像
+                </h1>
+                <div class="w-16 h-1 bg-purple-500 mx-auto mt-6 rounded-full"></div>
+            </div>
+
+            <div class="flex-1 flex items-center justify-center">
+                <img src="https://placehold.co/600x800/1e1b4b/FFF?text=Main+Visual+Mysterious" alt="Intro" class="w-full rounded-2xl shadow-2xl opacity-80 border border-purple-500/20">
+            </div>
+
+            <div class="mb-12 space-y-6">
+                <div class="flex items-center space-x-3 text-sm text-slate-400 justify-center">
+                    <input type="checkbox" id="agreement" class="w-4 h-4 rounded border-slate-600 bg-slate-800 text-purple-600 focus:ring-purple-500">
+                    <label for="agreement">我同意进入潜意识深层区域</label>
+                </div>
+                
+                <button onclick="startQuiz()" class="w-full py-4 bg-gradient-to-r from-purple-600 to-indigo-600 rounded-xl text-white font-bold text-lg shadow-lg hover:shadow-purple-500/30 transition-all transform active:scale-95 border border-white/10">
+                    开始测试
+                </button>
+                <p class="text-xs text-center text-slate-500">基于 Szondi 投射原理 & 荣格心理原型</p>
+            </div>
+        </section>
+
+        <section id="quiz-page" class="hidden relative z-10 min-h-screen flex flex-col p-6">
+            <div class="w-full h-1 bg-slate-800 rounded-full mb-6">
+                <div id="progress-bar" class="h-full bg-purple-500 rounded-full transition-all duration-300" style="width: 5%"></div>
+            </div>
+
+            <div class="flex justify-between items-end mb-4">
+                <span class="text-purple-400 text-sm font-bold tracking-widest" id="phase-label">PHASE 1: 表层人格</span>
+                <span class="text-slate-500 text-xs" id="question-count">1 / 18</span>
+            </div>
+
+            <div class="mb-6 fade-in" id="question-container">
+                <h2 id="question-text" class="text-xl font-medium leading-relaxed mb-4 text-slate-100">
+                    问题加载中...
+                </h2>
+                </div>
+
+            <div class="grid grid-cols-2 gap-4 flex-1 content-start" id="options-container">
+                </div>
+        </section>
+
+        <section id="loading-page" class="hidden relative z-10 h-screen flex flex-col items-center justify-center p-8 text-center">
+            <div class="relative w-32 h-32 mb-8">
+                <div class="absolute inset-0 border-t-2 border-purple-500 rounded-full animate-spin"></div>
+                <div class="absolute inset-2 border-r-2 border-indigo-400 rounded-full animate-spin animation-delay-500"></div>
+                <div class="absolute inset-4 border-b-2 border-blue-300 rounded-full animate-spin animation-delay-1000"></div>
+                <i class="fa-solid fa-fingerprint absolute inset-0 flex items-center justify-center text-4xl text-purple-200 opacity-50"></i>
+            </div>
+            <h3 class="text-xl font-bold mb-2">正在连接潜意识数据库...</h3>
+            <p id="loading-text" class="text-sm text-slate-400">解析依恋类型...</p>
+        </section>
+
+        <section id="result-page" class="hidden relative z-10 min-h-screen pb-20">
+            
+            <div id="result-card" class="bg-gradient-to-b from-slate-800 to-slate-900 m-6 p-6 rounded-2xl border border-white/10 shadow-2xl text-center relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-purple-500 via-pink-500 to-indigo-500"></div>
+                
+                <p class="text-slate-400 text-xs tracking-widest mb-4">YOUR LOVE ARCHETYPE</p>
+                <h2 id="result-title" class="text-3xl font-bold text-white mb-2">结果加载中</h2>
+                <div id="result-tag" class="inline-block px-3 py-1 bg-white/10 rounded-full text-xs text-purple-200 mb-6 border border-white/5">
+                    # 标签加载中
+                </div>
+
+                <img id="result-image" src="" class="w-32 h-32 mx-auto rounded-full border-2 border-purple-500/30 mb-6 p-1 object-cover">
+
+                <p id="result-quote" class="text-lg italic text-slate-300 font-serif mb-6 leading-relaxed">
+                    “...”
+                </p>
+
+                <div class="border-t border-white/10 pt-4 mt-4 flex justify-between items-center">
+                    <div class="text-left">
+                        <p class="text-xs text-slate-500">Project Fate</p>
+                        <p class="text-[10px] text-slate-600">潜意识画像测试</p>
+                    </div>
+                    <div class="w-10 h-10 bg-white p-1 rounded">
+                        <div class="w-full h-full bg-slate-900"></div>
+                    </div>
+                </div>
+            </div>
+
+            <p class="text-center text-xs text-slate-500 mb-6">👆 长按保存图片，去寻找你的同类</p>
+
+            <div class="mx-6 relative">
+                <div class="glass-panel rounded-xl p-6 relative overflow-hidden">
+                    <h3 class="text-lg font-bold text-purple-200 mb-4"><i class="fa-solid fa-lock mr-2"></i> 宿命恋人完整报告</h3>
+                    
+                    <div class="space-y-4 blur-lock opacity-50">
+                        <div>
+                            <p class="text-xs text-purple-400 font-bold">01. 外貌特征</p>
+                            <p class="text-sm">身材偏瘦高，手指修长，眼神通常带有忧郁感...</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-purple-400 font-bold">02. 职业领域</p>
+                            <p class="text-sm">艺术创作者、自由职业、医生或心理咨询相关...</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-purple-400 font-bold">03. 避坑指南</p>
+                            <p class="text-sm">警惕那些一开始就向你过度暴露脆弱的人...</p>
+                        </div>
+                    </div>
+
+                    <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-20">
+                        <p class="text-white font-bold text-lg mb-2">解锁剩余 70% 深度内容</p>
+                        <p class="text-slate-300 text-sm mb-6">包含：具体画像、职业预测、吸渣体质分析</p>
+                        
+                        <button onclick="mockPayment()" class="w-full py-3 bg-[#07C160] hover:bg-[#06ad56] rounded-full text-white font-bold shadow-lg transition-transform transform active:scale-95 flex items-center justify-center">
+                            <i class="fa-brands fa-weixin mr-2"></i> 微信支付 ¥9.9 解锁
+                        </button>
+                        <p class="text-[10px] text-slate-400 mt-3">已生成专属报告，保留时间 14:59</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="unlocked-content" class="hidden mx-6 mt-6 glass-panel rounded-xl p-6 animate-fade-in">
+                </div>
+
+        </section>
+
+    </div>
+
+    <script>
+        // --- 数据配置 ---
+        
+        // 18道题目数据
+        const questions = [
+            // 第一阶段
+            { q: "梦境中你独自站在迷雾里，面前有四扇门，你感觉到哪扇门后站着那个“等你的人”？", phase: "PHASE 1: 表层人格", options: [
+                { text: "A. 被藤蔓和白色野花缠绕的木门", type: "A", img: "https://placehold.co/300x300/333/FFF?text=Option+A" },
+                { text: "B. 镶嵌着金色徽章的厚重黑铁门", type: "B", img: "https://placehold.co/300x300/333/FFF?text=Option+B" },
+                { text: "C. 一扇半开的、通向未知花园的玻璃门", type: "C", img: "https://placehold.co/300x300/333/FFF?text=Option+C" },
+                { text: "D. 没有任何装饰的灰色混凝土拱门", type: "D", img: "https://placehold.co/300x300/333/FFF?text=Option+D" }
+            ]},
+            { q: "极度疲惫时，哪种场景能让你瞬间“回血”？", phase: "PHASE 1: 表层人格", options: [
+                { text: "A. 只有烛光和轻音乐的私密聚会", type: "A", img: "https://placehold.co/300x300/333/FFF?text=Option+A" },
+                { text: "B. 站在摩天大楼的顶层俯瞰城市夜景", type: "B", img: "https://placehold.co/300x300/333/FFF?text=Option+B" },
+                { text: "C. 去一个从未去过的森林徒步", type: "C", img: "https://placehold.co/300x300/333/FFF?text=Option+C" },
+                { text: "D. 拉上遮光窗帘，独自在房间发呆", type: "D", img: "https://placehold.co/300x300/333/FFF?text=Option+D" }
+            ]},
+            { q: "如果可以拥有这世上任意一间房子，你选择住在哪里？", phase: "PHASE 1: 表层人格", options: [
+                { text: "A. 开满蔷薇花的法式田园小屋", type: "A", img: "https://placehold.co/300x300/333/FFF?text=Option+A" },
+                { text: "B. 市中心最昂贵的顶层大平层", type: "B", img: "https://placehold.co/300x300/333/FFF?text=Option+B" },
+                { text: "C. 一辆可以开到任何地方的豪华房车", type: "C", img: "https://placehold.co/300x300/333/FFF?text=Option+C" },
+                { text: "D. 建在悬崖边、与世隔绝的玻璃屋", type: "D", img: "https://placehold.co/300x300/333/FFF?text=Option+D" }
+            ]},
+            { q: "在全是陌生人的高端晚宴上，你会下意识站在哪里？", phase: "PHASE 1: 表层人格", options: [
+                { text: "A. 人群中心，微笑着倾听", type: "A", img: "https://placehold.co/300x300/333/FFF?text=Option+A" },
+                { text: "B. 视野最好的二楼露台", type: "B", img: "https://placehold.co/300x300/333/FFF?text=Option+B" },
+                { text: "C. 穿梭在不同圈子寻找有趣的人", type: "C", img: "https://placehold.co/300x300/333/FFF?text=Option+C" },
+                { text: "D. 靠近出口的角落", type: "D", img: "https://placehold.co/300x300/333/FFF?text=Option+D" }
+            ]},
+            { q: "凭直觉，哪一种颜色最能代表你的“灵魂底色”？", phase: "PHASE 1: 表层人格", options: [
+                { text: "A. 藕粉色 (Dusty Pink)", type: "A", img: "https://placehold.co/300x300/D8B4B4/333?text=Pink" },
+                { text: "B. 墨金色 (Black Gold)", type: "B", img: "https://placehold.co/300x300/C5A059/333?text=Gold" },
+                { text: "C. 孔雀绿 (Peacock Green)", type: "C", img: "https://placehold.co/300x300/00A878/FFF?text=Green" },
+                { text: "D. 雾霾蓝 (Haze Blue)", type: "D", img: "https://placehold.co/300x300/6A8caf/FFF?text=Blue" }
+            ]},
+            { q: "出门只能带一样多余的东西，你会带什么？", phase: "PHASE 1: 表层人格", options: [
+                { text: "A. 一张重要的旧照片", type: "A", img: "https://placehold.co/300x300/333/FFF?text=Option+A" },
+                { text: "B. 昂贵的品牌钢笔或手表", type: "B", img: "https://placehold.co/300x300/333/FFF?text=Option+B" },
+                { text: "C. 一个旧但精准的指南针", type: "C", img: "https://placehold.co/300x300/333/FFF?text=Option+C" },
+                { text: "D. 一副降噪耳机", type: "D", img: "https://placehold.co/300x300/333/FFF?text=Option+D" }
+            ]},
+            // 第二阶段
+            { q: "传说有一枚戒指能实现愿望，你觉得它有什么魔力？", phase: "PHASE 2: 阴影与恐惧", options: [
+                { text: "A. 让特定的人永远只爱你一个", type: "A", img: "https://placehold.co/300x300/333/FFF?text=Option+A" },
+                { text: "B. 让你拥有至高无上的财富和地位", type: "B", img: "https://placehold.co/300x300/333/FFF?text=Option+B" },
+                { text: "C. 让你随意隐身去任何地方", type: "C", img: "https://placehold.co/300x300/333/FFF?text=Option+C" },
+                { text: "D. 创造一个绝对安全的结界", type: "D", img: "https://placehold.co/300x300/333/FFF?text=Option+D" }
+            ]},
+            { q: "梦中你被一种生物追逐，回头看，你觉得它是什么？", phase: "PHASE 2: 阴影与恐惧", options: [
+                { text: "A. 密密麻麻的飞蛾", type: "A", img: "https://placehold.co/300x300/333/FFF?text=Option+A" },
+                { text: "B. 体型巨大的狮子", type: "B", img: "https://placehold.co/300x300/333/FFF?text=Option+B" },
+                { text: "C. 看不见的毒蛇", type: "C", img: "https://placehold.co/300x300/333/FFF?text=Option+C" },
+                { text: "D. 没有五官的类人生物", type: "D", img: "https://placehold.co/300x300/333/FFF?text=Option+D" }
+            ]},
+            { q: "桌上放着四杯饮料，哪一杯可能有“毒”？", phase: "PHASE 2: 阴影与恐惧", options: [
+                { text: "A. 剧烈沸腾的鲜红色液体", type: "A", img: "https://placehold.co/300x300/333/FFF?text=Option+A" },
+                { text: "B. 金杯里盛着的金色液体", type: "B", img: "https://placehold.co/300x300/333/FFF?text=Option+B" },
+                { text: "C. 像清水但杯底有异物", type: "C", img: "https://placehold.co/300x300/333/FFF?text=Option+C" },
+                { text: "D. 冒着冷气的深蓝色液体", type: "D", img: "https://placehold.co/300x300/333/FFF?text=Option+D" }
+            ]},
+            { q: "暴风雨突然来袭，你下意识会躲进哪里？", phase: "PHASE 2: 阴影与恐惧", options: [
+                { text: "A. 温暖但狭小的洞穴", type: "A", img: "https://placehold.co/300x300/333/FFF?text=Option+A" },
+                { text: "B. 坚固的高塔", type: "B", img: "https://placehold.co/300x300/333/FFF?text=Option+B" },
+                { text: "C. 冲进雨里寻找新出路", type: "C", img: "https://placehold.co/300x300/333/FFF?text=Option+C" },
+                { text: "D. 躲在废墟断墙后", type: "D", img: "https://placehold.co/300x300/333/FFF?text=Option+D" }
+            ]},
+            { q: "看到一面破碎的镜子，你觉得它反射出的是什么？", phase: "PHASE 2: 阴影与恐惧", options: [
+                { text: "A. 一张流泪的脸", type: "A", img: "https://placehold.co/300x300/333/FFF?text=Option+A" },
+                { text: "B. 一张愤怒扭曲的脸", type: "B", img: "https://placehold.co/300x300/333/FFF?text=Option+B" },
+                { text: "C. 一张带诡异微笑的脸", type: "C", img: "https://placehold.co/300x300/333/FFF?text=Option+C" },
+                { text: "D. 一片虚无的空白", type: "D", img: "https://placehold.co/300x300/333/FFF?text=Option+D" }
+            ]},
+            { q: "这四双眼睛，哪一双让你感到一种“熟悉的战栗感”？", phase: "PHASE 2: 阴影与恐惧", options: [
+                { text: "A. 湿润、深情但哀伤", type: "A", img: "https://placehold.co/300x300/333/FFF?text=Option+A" },
+                { text: "B. 锐利、充满压迫感", type: "B", img: "https://placehold.co/300x300/333/FFF?text=Option+B" },
+                { text: "C. 迷离、充满诱惑", type: "C", img: "https://placehold.co/300x300/333/FFF?text=Option+C" },
+                { text: "D. 空洞、冷漠如机器", type: "D", img: "https://placehold.co/300x300/333/FFF?text=Option+D" }
+            ]},
+            // 第三阶段 (高权重)
+            { q: "如果这辈子只能养一种生物陪伴你，你选哪个？", phase: "PHASE 3: 宿命与未来", options: [
+                { text: "A. 粘人的小狗", type: "A", img: "https://placehold.co/300x300/333/FFF?text=Option+A" },
+                { text: "B. 高傲的黑豹", type: "B", img: "https://placehold.co/300x300/333/FFF?text=Option+B" },
+                { text: "C. 飞来飞去的鹦鹉", type: "C", img: "https://placehold.co/300x300/333/FFF?text=Option+C" },
+                { text: "D. 忠诚的机器人", type: "D", img: "https://placehold.co/300x300/333/FFF?text=Option+D" }
+            ]},
+            { q: "和伴侣吵架后，你希望对方怎么做？", phase: "PHASE 3: 宿命与未来", options: [
+                { text: "A. 立刻抱住我，别说话", type: "A", img: "https://placehold.co/300x300/333/FFF?text=Option+A" },
+                { text: "B. 理智分析谁对谁错", type: "B", img: "https://placehold.co/300x300/333/FFF?text=Option+B" },
+                { text: "C. 别烦我，各自出去玩", type: "C", img: "https://placehold.co/300x300/333/FFF?text=Option+C" },
+                { text: "D. 发信息道歉但别见面", type: "D", img: "https://placehold.co/300x300/333/FFF?text=Option+D" }
+            ]},
+            { q: "潜意识里，你最向往的约会场景是？", phase: "PHASE 3: 宿命与未来", options: [
+                { text: "A. 在海边看烟花许愿", type: "A", img: "https://placehold.co/300x300/333/FFF?text=Option+A" },
+                { text: "B. 出席高端酒会", type: "B", img: "https://placehold.co/300x300/333/FFF?text=Option+B" },
+                { text: "C. 沙漠探险看日出", type: "C", img: "https://placehold.co/300x300/333/FFF?text=Option+C" },
+                { text: "D. 在家各玩各的手机", type: "D", img: "https://placehold.co/300x300/333/FFF?text=Option+D" }
+            ]},
+            { q: "你觉得真正的爱情，本质像什么？", phase: "PHASE 3: 宿命与未来", options: [
+                { text: "A. 燃烧的火焰 (要亮一次)", type: "A", img: "https://placehold.co/300x300/333/FFF?text=Option+A" },
+                { text: "B. 坚固的盟约 (利益结合)", type: "B", img: "https://placehold.co/300x300/333/FFF?text=Option+B" },
+                { text: "C. 自由的风 (无法抓握)", type: "C", img: "https://placehold.co/300x300/333/FFF?text=Option+C" },
+                { text: "D. 平静的湖 (深不见底)", type: "D", img: "https://placehold.co/300x300/333/FFF?text=Option+D" }
+            ]},
+            { q: "上帝给你一个机会交换“真爱”，你愿意放弃什么？", phase: "PHASE 3: 宿命与未来", options: [
+                { text: "A. 我的一点点理智", type: "A", img: "https://placehold.co/300x300/333/FFF?text=Option+A" },
+                { text: "B. 别人对我的评价", type: "B", img: "https://placehold.co/300x300/333/FFF?text=Option+B" },
+                { text: "C. 稳定的生活", type: "C", img: "https://placehold.co/300x300/333/FFF?text=Option+C" },
+                { text: "D. 我什么都不愿放弃", type: "D", img: "https://placehold.co/300x300/333/FFF?text=Option+D" }
+            ]},
+            { q: "看到这幅画面，你感觉那个向你走来的“宿命恋人”此时此刻的心情是？", phase: "PHASE 3: 宿命与未来", options: [
+                { text: "A. 急切的，在拼命寻找你", type: "A", img: "https://placehold.co/300x300/333/FFF?text=Option+A" },
+                { text: "B. 自信的，知道你属于他", type: "B", img: "https://placehold.co/300x300/333/FFF?text=Option+B" },
+                { text: "C. 迷茫的，在路上迷路了", type: "C", img: "https://placehold.co/300x300/333/FFF?text=Option+C" },
+                { text: "D. 平静的，按节奏慢慢走", type: "D", img: "https://placehold.co/300x300/333/FFF?text=Option+D" }
+            ]}
+        ];
+
+        // 4种结果数据
+        const results = {
+            "A": {
+                title: "荆棘鸟",
+                tag: "献祭型人格 · 极致浪漫",
+                quote: "你总想在爱里当救世主，最后却成了殉道者。",
+                image: "https://placehold.co/300x300/b91c1c/FFF?text=Thorn+Bird",
+                freeDesc: "在朋友眼里你清醒独立，一旦陷入感情就智商归零。你潜意识里甚至迷恋那种“带点痛感”的拉扯。",
+                paidContent: `
+                    <p class="font-bold text-purple-300">01. 宿命恋人画像</p>
+                    <p class="mb-4">偏瘦高，手指修长，眼神通常带有忧郁感或书卷气。不喜欢穿颜色太鲜艳的衣服，偏爱黑白灰或亚麻质感。</p>
+                    <p class="font-bold text-purple-300">02. 职业领域</p>
+                    <p class="mb-4">艺术创作者、自由职业、医生或心理咨询相关。这种人通常有自己独立的精神世界。</p>
+                    <p class="font-bold text-purple-300">03. 避坑指南</p>
+                    <p>警惕那些一开始就向你过度暴露脆弱、卖惨的人！你的圣母心是你最大的软肋。真正的正缘，是来滋养你，而不是消耗你的。</p>
+                `
+            },
+            "B": {
+                title: "权杖皇后",
+                tag: "慕强天花板 · 现实主义",
+                quote: "你可以不爱我，但你必须臣服于我。",
+                image: "https://placehold.co/300x300/d97706/FFF?text=The+Ruler",
+                freeDesc: "你极度厌恶恋爱脑。你最看重的是“价值匹配”和“智力对等”。你的强势其实是一种筛选机制，只有强者才配与你并肩。",
+                paidContent: `
+                    <p class="font-bold text-purple-300">01. 宿命恋人画像</p>
+                    <p class="mb-4">气场强大，衣着考究（注重品牌或剪裁），眉宇间有野心，说话语速适中但很有分量。</p>
+                    <p class="font-bold text-purple-300">02. 职业领域</p>
+                    <p class="mb-4">金融投行、企业高管、律师或创业者。对方通常在世俗意义上已经取得了不错的成就。</p>
+                    <p class="font-bold text-purple-300">03. 避坑指南</p>
+                    <p>小心那些只是把你当“战利品”展示的自恋狂。真正的势均力敌是互相成就，而不是互相算计。</p>
+                `
+            },
+            "C": {
+                title: "流浪猫",
+                tag: "自由享乐 · 感觉至上",
+                quote: "爱是瞬间的火花，不是永久的枷锁。",
+                image: "https://placehold.co/300x300/047857/FFF?text=Stray+Cat",
+                freeDesc: "你很容易上头，也很容易下头。你讨厌一成不变，你的魅力在于鲜活，但你的痛苦在于总觉得没人能接住你不羁的灵魂。",
+                paidContent: `
+                    <p class="font-bold text-purple-300">01. 宿命恋人画像</p>
+                    <p class="mb-4">潮、有个性，可能有纹身或独特的发型，看起来坏坏的或者很有才华的样子，充满荷尔蒙。</p>
+                    <p class="font-bold text-purple-300">02. 职业领域</p>
+                    <p class="mb-4">音乐人、摄影师、极限运动教练或新媒体从业者。工作时间不固定，充满变数。</p>
+                    <p class="font-bold text-purple-300">03. 避坑指南</p>
+                    <p>别试图去改变一个浪子，也别为了安稳去找个老实人（你会闷死的）。你需要找一个能陪你一起疯，但比你成熟一点点的人。</p>
+                `
+            },
+            "D": {
+                title: "孤岛灯塔",
+                tag: "回避型依恋 · 绝对理性",
+                quote: "你渴望拥抱，却像刺猬一样竖起了刺。",
+                image: "https://placehold.co/300x300/1e3a8a/FFF?text=Lighthouse",
+                freeDesc: "你习惯了把心门关死，留一条缝偷偷看。别人一靠近，你的第一反应是想逃。你不是不需要爱，你是太怕失望。",
+                paidContent: `
+                    <p class="font-bold text-purple-300">01. 宿命恋人画像</p>
+                    <p class="mb-4">看起来非常阳光、敦实，笑起来眼睛弯弯的，给人一种很强的“钝感力”和安全感。</p>
+                    <p class="font-bold text-purple-300">02. 职业领域</p>
+                    <p class="mb-4">公务员、工程师、建筑师或传统实业管理者。工作稳定，生活规律。</p>
+                    <p class="font-bold text-purple-300">03. 避坑指南</p>
+                    <p>远离那些情绪忽冷忽热、需要你不断去猜的人。你需要的是像大地一样的伴侣，能接住你所有的不安。</p>
+                `
+            }
+        };
+
+        // --- 逻辑控制 ---
+
+        let currentQIndex = 0;
+        let scores = { A: 0, B: 0, C: 0, D: 0 };
+
+        function startQuiz() {
+            const checkbox = document.getElementById('agreement');
+            if (!checkbox.checked) {
+                alert('请先勾选同意进入潜意识协议');
+                return;
+            }
+            
+            document.getElementById('landing-page').classList.add('fade-out');
+            setTimeout(() => {
+                document.getElementById('landing-page').style.display = 'none';
+                document.getElementById('quiz-page').style.display = 'flex';
+                document.getElementById('quiz-page').classList.add('fade-in');
+                renderQuestion();
+            }, 500);
+        }
+
+        function renderQuestion() {
+            const q = questions[currentQIndex];
+            
+            // 更新文本
+            document.getElementById('phase-label').innerText = q.phase;
+            document.getElementById('question-count').innerText = `${currentQIndex + 1} / ${questions.length}`;
+            document.getElementById('question-text').innerText = q.q;
+            
+            // 更新进度条
+            const progress = ((currentQIndex + 1) / questions.length) * 100;
+            document.getElementById('progress-bar').style.width = `${progress}%`;
+
+            // 生成选项
+            const container = document.getElementById('options-container');
+            container.innerHTML = ''; // 清空旧选项
+            
+            q.options.forEach(opt => {
+                const btn = document.createElement('div');
+                btn.className = 'option-card cursor-pointer rounded-xl overflow-hidden border border-white/10 relative group bg-slate-800 shadow-lg';
+                btn.onclick = () => selectOption(opt.type);
+                
+                btn.innerHTML = `
+                    <div class="aspect-square w-full overflow-hidden relative">
+                        <img src="${opt.img}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex items-end p-2">
+                            <span class="text-xs text-white font-medium">${opt.text}</span>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        function selectOption(type) {
+            // 计分逻辑：后6题权重为2，前12题权重为1
+            const weight = currentQIndex >= 12 ? 2 : 1;
+            scores[type] += weight;
+
+            currentQIndex++;
+            
+            if (currentQIndex < questions.length) {
+                // 下一题 (增加一点延迟，平滑过渡)
+                setTimeout(renderQuestion, 200);
+            } else {
+                // 题目做完，去加载页
+                showLoading();
+            }
+        }
+
+        function showLoading() {
+            document.getElementById('quiz-page').style.display = 'none';
+            document.getElementById('loading-page').style.display = 'flex';
+            
+            const texts = ["正在连接潜意识数据库...", "解析依恋防御机制...", "匹配宿命磁场...", "生成人格画像..."];
+            let i = 0;
+            const interval = setInterval(() => {
+                document.getElementById('loading-text').innerText = texts[i];
+                i++;
+                if (i >= texts.length) i = 0;
+            }, 800);
+
+            setTimeout(() => {
+                clearInterval(interval);
+                calculateAndShowResult();
+            }, 3000); // 3秒等待
+        }
+
+        function calculateAndShowResult() {
+            // 计算最高分
+            let maxScore = -1;
+            let resultType = 'A'; // 默认
+            
+            // 简单遍历找最大值
+            for (let type in scores) {
+                if (scores[type] > maxScore) {
+                    maxScore = scores[type];
+                    resultType = type;
+                }
+            }
+            
+            // 渲染结果
+            const res = results[resultType];
+            document.getElementById('result-title').innerText = res.title;
+            document.getElementById('result-tag').innerText = res.tag;
+            document.getElementById('result-quote').innerText = res.quote;
+            document.getElementById('result-image').src = res.image;
+            
+            // 填充隐藏的付费内容（暂时隐藏在blur下）
+            const paidContainer = document.querySelector('.blur-lock');
+            // 这里我们不真正替换付费内容预览，因为预览是通用的
+            
+            // 准备好真正解锁后的内容
+            document.getElementById('unlocked-content').innerHTML = `
+                <h3 class="text-xl font-bold text-white mb-4">🔮 完整宿命画像</h3>
+                <div class="text-slate-300 space-y-4 text-sm leading-relaxed">
+                    ${res.paidContent}
+                </div>
+                <div class="mt-6 p-4 bg-purple-900/30 rounded border border-purple-500/30 text-center">
+                    <p class="text-xs text-purple-300">建议保存截图作为你的情感护身符</p>
+                </div>
+            `;
+
+            document.getElementById('loading-page').style.display = 'none';
+            document.getElementById('result-page').style.display = 'block';
+            document.getElementById('result-page').classList.add('fade-in');
+        }
+
+        function mockPayment() {
+            // 模拟支付过程
+            const btn = document.querySelector('button[onclick="mockPayment()"]');
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 正在解锁...';
+            
+            setTimeout(() => {
+                // 移除遮罩，显示内容
+                document.querySelector('.glass-panel').style.display = 'none'; // 隐藏锁住的框
+                document.getElementById('unlocked-content').style.display = 'block'; // 显示真内容
+                
+                alert('解锁成功！');
+            }, 1000);
+        }
+
+    </script>
+</body>
+</html>
